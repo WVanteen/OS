@@ -1,0 +1,47 @@
+# Build outputs and caches
+/build/
+/target/
+
+# Reference repositories and downloaded assets
+/references/
+
+# QEMU source and local builds
+/src/qemu-10.0.2-la-patchJuly142025/
+
+# Machine-local generated Cargo configuration
+/src/starry-next/.cargo/config.toml
+
+# Local environment and temporary files
+*.log
+*.img
+*.tar
+*.tar.gz
+*.tmp
+*.bak
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+
+# Local toolchains, virtual environments and generated binaries
+/toolchains/
+/toolchain/
+/.venv/
+/venv/
+/toolchain-tests/*.o
+*.qcow2
+*.iso
+*.core
+*.pid
+
+# Local QEMU builds and source directories at the project source root
+/src/qemu-*/
