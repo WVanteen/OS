@@ -46,7 +46,12 @@ macro_rules! syscall_body {
 #[register_trap_handler(SYSCALL)]
 fn handle_syscall(tf: &TrapFrame, syscall_num: usize) -> isize {
     time_stat_from_user_to_kernel();
-    let ans = match Sysno::from(syscall_num as u32) {
+    let Some(sysno) = Sysno::new(syscall_num) else {
+        warn!("Unimplemented syscall: {}", syscall_num);
+        time_stat_from_kernel_to_user();
+        return -(LinuxError::ENOSYS.code() as isize);
+    };
+    let ans = match sysno {
         Sysno::read => sys_read(tf.arg0() as _, tf.arg1() as _, tf.arg2() as _),
         Sysno::write => sys_write(tf.arg0() as _, tf.arg1() as _, tf.arg2() as _),
         Sysno::brk => sys_brk(tf.arg0()) as isize,
@@ -102,7 +107,7 @@ fn handle_syscall(tf: &TrapFrame, syscall_num: usize) -> isize {
         Sysno::exit_group => sys_exit_group(tf.arg0() as _),
         _ => {
             warn!("Unimplemented syscall: {}", syscall_num);
-            axtask::exit(LinuxError::ENOSYS as _)
+            -(LinuxError::ENOSYS.code() as isize)
         }
     };
     time_stat_from_kernel_to_user();

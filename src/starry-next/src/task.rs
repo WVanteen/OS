@@ -310,6 +310,8 @@ pub fn exec(program_name: &str) -> AxResult<()> {
         return Err(AxError::Unsupported);
     }
 
+    // Reject a missing executable before destroying the caller's address space.
+    axfs::api::metadata(&program_name)?;
     aspace.unmap_user_areas()?;
     axhal::arch::flush_tlb(None);
 
