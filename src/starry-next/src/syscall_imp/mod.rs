@@ -49,6 +49,7 @@ fn handle_syscall(tf: &TrapFrame, syscall_num: usize) -> isize {
     let ans = match Sysno::from(syscall_num as u32) {
         Sysno::read => sys_read(tf.arg0() as _, tf.arg1() as _, tf.arg2() as _),
         Sysno::write => sys_write(tf.arg0() as _, tf.arg1() as _, tf.arg2() as _),
+        Sysno::brk => sys_brk(tf.arg0()) as isize,
         Sysno::mmap => sys_mmap(
             tf.arg0() as _,
             tf.arg1() as _,

@@ -17,6 +17,8 @@ pub struct AddrSpace {
     va_range: VirtAddrRange,
     areas: MemorySet<Backend>,
     pt: PageTable,
+    heap_start: usize,
+    program_break: usize,
 }
 
 impl AddrSpace {
@@ -55,9 +57,42 @@ impl AddrSpace {
     pub(crate) fn new_empty(base: VirtAddr, size: usize) -> AxResult<Self> {
         Ok(Self {
             va_range: VirtAddrRange::from_start_size(base, size),
+            heap_start: 0,
+            program_break: 0,
             areas: MemorySet::new(),
             pt: PageTable::try_new().map_err(|_| AxError::NoMemory)?,
         })
+    }
+
+    /// Initialize the break after the last loadable image page.
+    pub fn init_heap(&mut self, start: VirtAddr) {
+        self.heap_start = start.as_usize();
+        self.program_break = self.heap_start;
+    }
+
+    /// Set the byte-granular break, returning the old value on refusal.
+    pub fn set_program_break(&mut self, requested: usize) -> usize {
+        let old = self.program_break;
+        if self.heap_start == 0 || requested < self.heap_start || requested > self.end().as_usize() {
+            return old;
+        }
+        let Some(rounded) = requested.checked_add(PAGE_SIZE_4K - 1) else {
+            return old;
+        };
+        let end = VirtAddr::from(rounded).align_down_4k();
+        let previous = VirtAddr::from(old).align_up_4k();
+        let result = if end > previous {
+            let flags = MappingFlags::USER | MappingFlags::READ | MappingFlags::WRITE;
+            self.map_alloc(previous, end - previous, flags, true)
+        } else if end < previous {
+            self.unmap(end, previous - end)
+        } else {
+            Ok(())
+        };
+        if result.is_ok() {
+            self.program_break = requested;
+        }
+        self.program_break
     }
 
     /// Copies page table mappings from another address space.
@@ -137,7 +172,7 @@ impl AddrSpace {
         if !self.contains_range(start, size) {
             return ax_err!(InvalidInput, "address out of range");
         }
-        info!("start: {:?}, size: {:?}", start, size);
+        debug!("start: {:?}, size: {:?}", start, size);
         if !start.is_aligned_4k() || !is_aligned_4k(size) {
             return ax_err!(InvalidInput, "address not aligned");
         }
@@ -210,6 +245,8 @@ impl AddrSpace {
             assert!(self.va_range.contains_range(VirtAddrRange::from_start_size(area.start(), area.size())), "MemorySet contains out-of-va-range area");
         }
         self.areas.clear(&mut self.pt).unwrap();
+        self.heap_start = 0;
+        self.program_break = 0;
         Ok(())
     }
 
@@ -363,7 +400,7 @@ impl AddrSpace {
             );
             new_areas.map(new_area, &mut new_pt, false).map_err(mapping_err_to_ax_err)?;
             // 将原区域的数据复制到新区域中。
-            buf.resize(buf.capacity().max(area.size()), 0);
+            buf.resize(area.size(), 0);
             self.read(area.start(), &mut buf).map_err(|e| {
                 new_areas.clear(&mut new_pt).unwrap();
                 e
@@ -384,6 +421,8 @@ impl AddrSpace {
         }
         Ok(Self {
             va_range: self.va_range,
+            heap_start: self.heap_start,
+            program_break: self.program_break,
             areas: new_areas,
             pt: new_pt,
         })

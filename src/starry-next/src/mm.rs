@@ -28,6 +28,7 @@ pub fn load_user_app(app_name: &str) -> AxResult<(VirtAddr, VirtAddr, AddrSpace)
 
 pub fn map_elf_sections(app_name: &str, uspace: &mut AddrSpace) -> Result<(VirtAddr, VirtAddr), axerrno::AxError> {
     let elf_info = loader::load_elf(app_name, uspace.base());
+    let mut heap_start = uspace.base();
     for segement in elf_info.segments {
         debug!(
             "Mapping ELF segment: [{:#x?}, {:#x?}) flags: {:#x?}",
@@ -36,6 +37,8 @@ pub fn map_elf_sections(app_name: &str, uspace: &mut AddrSpace) -> Result<(VirtA
             segement.flags
         );
         uspace.map_alloc(segement.start_vaddr, segement.size, segement.flags, true)?;
+
+        heap_start = heap_start.max(segement.start_vaddr + segement.size);
 
         if segement.data.is_empty() {
             continue;
@@ -73,6 +76,7 @@ pub fn map_elf_sections(app_name: &str, uspace: &mut AddrSpace) -> Result<(VirtA
     )?;
 
     uspace.write(VirtAddr::from_usize(ustack_pointer), stack_data.as_slice())?;
+    uspace.init_heap(heap_start);
     Ok((elf_info.entry, VirtAddr::from(ustack_pointer)))
 }
 

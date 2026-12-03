@@ -318,6 +318,7 @@ pub fn exec(program_name: &str) -> AxResult<()> {
             error!("Failed to load app {}", program_name);
             AxError::NotFound
         })?;
+    drop(aspace);
     current_task.set_name(&program_name);
 
     let task_ext = unsafe { &mut *(current_task.task_ext_ptr() as *mut TaskExt) };
