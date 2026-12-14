@@ -286,9 +286,16 @@ impl Directory {
         if !attr.is_dir() {
             return ax_err!(NotADirectory);
         }
-        let access_cap = opts.into();
-        if !perm_to_cap(attr.perm()).contains(access_cap) {
+        let mut access_cap: Cap = opts.into();
+        let permitted = perm_to_cap(attr.perm());
+        if !permitted.contains(access_cap) {
             return ax_err!(PermissionDenied);
+        }
+
+        // Searching relative to an open directory requires execute permission,
+        // independently of the flags used to read the directory itself.
+        if permitted.contains(Cap::EXECUTE) {
+            access_cap |= Cap::EXECUTE;
         }
 
         node.open()?;

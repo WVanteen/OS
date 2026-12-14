@@ -109,8 +109,9 @@ impl Pipe {
 impl FileLike for Pipe {
     fn read(&self, buf: &mut [u8]) -> LinuxResult<usize> {
         if !self.readable() {
-            return Err(LinuxError::EPERM);
+            return Err(LinuxError::EBADF);
         }
+        if buf.is_empty() { return Ok(0); }
         let mut read_size = 0usize;
         let max_len = buf.len();
         loop {
@@ -132,17 +133,22 @@ impl FileLike for Pipe {
                 buf[read_size] = ring_buffer.read_byte();
                 read_size += 1;
             }
+            return Ok(read_size);
         }
     }
 
     fn write(&self, buf: &[u8]) -> LinuxResult<usize> {
         if !self.writable() {
-            return Err(LinuxError::EPERM);
+            return Err(LinuxError::EBADF);
         }
+        if buf.is_empty() { return Ok(0); }
         let mut write_size = 0usize;
         let max_len = buf.len();
         loop {
             let mut ring_buffer = self.buffer.lock();
+            if self.write_end_close() {
+                return if write_size == 0 { Err(LinuxError::EPIPE) } else { Ok(write_size) };
+            }
             let loop_write = ring_buffer.available_write();
             if loop_write == 0 {
                 drop(ring_buffer);
@@ -156,6 +162,9 @@ impl FileLike for Pipe {
                 }
                 ring_buffer.write_byte(buf[write_size]);
                 write_size += 1;
+            }
+            if write_size == max_len {
+                return Ok(write_size);
             }
         }
     }

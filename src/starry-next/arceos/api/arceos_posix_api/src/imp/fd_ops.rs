@@ -30,9 +30,10 @@ impl FD_TABLE {
     pub fn copy_inner(&self) -> RwLock<FlattenObjects<Arc<dyn FileLike>, AX_FILE_LIMIT>> {
         let table = self.read();
         let mut new_table = FlattenObjects::new();
-        let count = table.count();
-        for i in 0..count {
-            new_table.add_at(i, table.get(i).unwrap().clone());
+        for i in 0..AX_FILE_LIMIT {
+            if let Some(file) = table.get(i) {
+                new_table.add_at(i, file.clone());
+            }
         }
         RwLock::new(new_table)
     }
@@ -62,9 +63,6 @@ pub fn close_file_like(fd: c_int) -> LinuxResult {
 /// Close a file by `fd`.
 pub fn sys_close(fd: c_int) -> c_int {
     debug!("sys_close <= {}", fd);
-    if (0..=2).contains(&fd) {
-        return 0; // stdin, stdout, stderr
-    }
     syscall_body!(sys_close, close_file_like(fd).map(|_| 0))
 }
 
@@ -82,27 +80,23 @@ pub fn sys_dup(old_fd: c_int) -> c_int {
 
 /// Duplicate a file descriptor, but it uses the file descriptor number specified in `new_fd`.
 ///
-/// TODO: `dup2` should forcibly close new_fd if it is already opened.
 pub fn sys_dup2(old_fd: c_int, new_fd: c_int) -> c_int {
     debug!("sys_dup2 <= old_fd: {}, new_fd: {}", old_fd, new_fd);
     syscall_body!(sys_dup2, {
         if old_fd == new_fd {
-            let r = sys_fcntl(old_fd, ctypes::F_GETFD as _, 0);
-            if r >= 0 {
-                return Ok(old_fd);
-            } else {
-                return Ok(r);
-            }
+            get_file_like(old_fd)?;
+            return Ok(old_fd);
         }
         if new_fd as usize >= AX_FILE_LIMIT {
             return Err(LinuxError::EBADF);
         }
 
-        let f = get_file_like(old_fd)?;
-        FD_TABLE
-            .write()
-            .add_at(new_fd as usize, f)
-            .ok_or(LinuxError::EMFILE)?;
+        let mut table = FD_TABLE.write();
+        let f = table.get(old_fd as usize).cloned().ok_or(LinuxError::EBADF)?;
+        let replaced = table.remove(new_fd as usize);
+        table.add_at(new_fd as usize, f).ok_or(LinuxError::EMFILE)?;
+        drop(table);
+        drop(replaced);
 
         Ok(new_fd)
     })
