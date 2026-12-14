@@ -1,8 +1,16 @@
 # TASK-01：Starry-next 系统调用静态审查
 
-> 覆盖更新（2026-12-03）：RISC-V64 本地 basic 的 getppid、uname、getcwd、times、sleep 已直接通过，判分及局限见 [BASIC_FIRST_BATCH.md](BASIC_FIRST_BATCH.md)。下文矩阵保留审查时的历史测试状态和静态实现判断。
+> 当前验证补充（2026-12-14，TASK-04A）：当前 RISC-V64 分发仍为 33 项（另有仅 x86_64 的 arch_prctl）；第四批 clone、fork、exit、wait、waitpid、yield 官方程序在已有实现上单独运行通过 21/21，连同历史 21 项为七次构建累计 82/82。证据与源码绑定见 [测试摘要](../testing/evidence/2026-12-14-task-04a.md)。不表示相应调用完整符合 Linux 语义；下文矩阵保留 2026-12-03 审查时的状态。
 
-> 后续更新（2026-12-03）：下文是修复前的历史审查。异常编号现已改为返回 `-ENOSYS`，不再按原路径退出任务或 panic；验证及本次代码改动见 [SYSCALL_DISPATCH_FIX.md](SYSCALL_DISPATCH_FIX.md)。339 项编号、33 项分发等其余统计口径不变。
+> 覆盖及实现更新（2026-12-03，FIX-005 / TEST-006）：dup3、pipe2 参数校验、FD 替换与管道基础语义已局部修复；21 项原始串口 61/61，限制见 [第三批记录](../testing/BASIC_THIRD_BATCH.md)。下文保留历史审查。
+
+> 覆盖更新（2026-12-03）：评测模式下本地 18 项原始串口直接评分 53/53，范围及限制见 [日志兼容记录](../testing/LOG_OUTPUT_COMPAT.md)。下文仍为历史审查。
+
+> 覆盖更新（2026-12-03，TEST-004 / FIX-003）：第二批本地回归的原始判分受内核日志干扰，去诊断行后 28/28；相对目录 FD 查找能力已修复。详见 [第二批记录](../testing/BASIC_SECOND_BATCH.md)，下文保留历史结论。
+
+> 覆盖更新（2026-12-03）：RISC-V64 本地 basic 的 getppid、uname、getcwd、times、sleep 已直接通过，判分及局限见 [BASIC_FIRST_BATCH.md](../testing/BASIC_FIRST_BATCH.md)。下文矩阵保留审查时的历史测试状态和静态实现判断。
+
+> 后续更新（2026-12-03）：下文是修复前的历史审查。异常编号现已改为返回 `-ENOSYS`，不再按原路径退出任务或 panic；验证及本次代码改动见 [SYSCALL_DISPATCH_FIX.md](../development/SYSCALL_DISPATCH_FIX.md)。339 项编号、33 项分发等其余统计口径不变。
 
 审查日期：2026-12-03。团队仓库 HEAD `2ccc28a`；原始 Starry-next 基线 `4c6903790285a39e6f29933c63739f8185a18b8a`；`acf7281` 为团队 brk 增量。审查开始时 `main` 工作区干净。本文件不代表 Linux ABI 完整性认证，也不代表本轮执行了测试。
 

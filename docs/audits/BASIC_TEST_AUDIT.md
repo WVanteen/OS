@@ -1,6 +1,14 @@
 # TASK-02：固定版本 basic 测例静态审查
 
-> 覆盖更新（2026-12-03）：getppid、uname、getcwd、times、sleep 在 RISC-V64 本地测例中直接通过；九项合计 25/25。详见 [BASIC_FIRST_BATCH.md](BASIC_FIRST_BATCH.md)；下文保留审查时的历史覆盖记录。
+> 当前覆盖（2026-12-14，TASK-04A）：RISC-V64 本地 FAT32 27/32 程序、82/102 声明项有通过证据；已运行 82/82。结果来自七次构建，六项进程程序使用已有实现通过；其余五项本轮未运行。详见 [精简证据](../testing/evidence/2026-12-14-task-04a.md)。下文保留审查时的历史证据并在测例行追加当前结果。
+
+> 覆盖及实现更新（2026-12-03，FIX-005 / TEST-006）：dup3、pipe2 参数校验、FD 替换与管道基础语义已局部修复；21 项原始串口 61/61，限制见 [第三批记录](../testing/BASIC_THIRD_BATCH.md)。下文保留历史审查。
+
+> 覆盖更新（2026-12-03）：评测模式下本地 18 项原始串口直接评分 53/53，范围及限制见 [日志兼容记录](../testing/LOG_OUTPUT_COMPAT.md)。下文仍为历史审查。
+
+> 覆盖更新（2026-12-03，TEST-004 / FIX-003）：第二批本地回归的原始判分受内核日志干扰，去诊断行后 28/28；相对目录 FD 查找能力已修复。详见 [第二批记录](../testing/BASIC_SECOND_BATCH.md)，下文保留历史结论。
+
+> 覆盖更新（2026-12-03）：getppid、uname、getcwd、times、sleep 在 RISC-V64 本地测例中直接通过；九项合计 25/25。详见 [BASIC_FIRST_BATCH.md](../testing/BASIC_FIRST_BATCH.md)；下文保留审查时的历史覆盖记录。
 
 审查日期：2026-12-03；团队 HEAD `2ccc28a`。本轮未运行测例、未更改内核或参考仓库。保留未提交的 TASK-01 `docs/SYSCALL_AUDIT.md`。分析针对下列本地快照，不等同于当届赛事最终规则。
 
@@ -49,38 +57,38 @@ LoongArch64 的 syscall 号码按本地 `lib/arch/loongarch64/syscall_ids.h.in` 
 
 | 顺序 / 测例 | 源码 | 目标及执行流程 | 直接 syscall | 间接 syscall | 底层依赖 | 条件、判定项及计分依据 | 已有测试证据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 `brk` | `brk.c:15` | 查询并两次增加堆界各 64 字节；brk(0) 查询原值 | `brk` | `exit`, `write` | 可增长堆、页映射 | 三行堆地址；后两次分别较前一次 +64；3项；见对应评分文件 | RISC-V64 官方单项日志通过 |
-| 2 `chdir` | `chdir.c:6` | 创建 test_chdir，chdir 返回 0，再读取工作目录 | `mkdirat`, `chdir`, `getcwd` | `exit`, `write` | 目录创建、当前工作目录 | 两行：chdir ret 为 0，路径含 test_chdir；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 3 `clone` | `clone.c:13` | 用自给栈创建子执行 child_func，父 wait 回收 | `clone`, `wait4`, `exit` | `exit`, `write` | 子上下文、调度、等待 | 至少三行，含子消息、pid 数字和 clone 成功；4项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 4 `close` | `close.c:13` | 创建并写 test_close.txt，关闭返回 0 | `openat`, `write`, `close` | `exit`, `write` | 文件创建、FD 生命周期 | 至少一行，匹配 close 数字 success；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 5 `dup2` | `dup2.c:10` | 将 stdout 复制到 FD 100 并向其输出 | `dup3`, `write` | `exit`, `write` | FD 复制与共享输出 | 首行严格为两个空格加 from fd 100；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 6 `dup` | `dup.c:10` | 复制 stdout，要求新 FD 非负 | `dup` | `exit`, `write` | FD 分配 | 首行匹配 new fd is 数字，且新 FD 不为 1；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
+| 1 `brk` | `brk.c:15` | 查询并两次增加堆界各 64 字节；brk(0) 查询原值 | `brk` | `exit`, `write` | 可增长堆、页映射 | 三行堆地址；后两次分别较前一次 +64；3项；见对应评分文件 | 2026-12-03 RISC-V64 官方单项日志通过；2026-12-14 原始评分 3/3 |
+| 2 `chdir` | `chdir.c:6` | 创建 test_chdir，chdir 返回 0，再读取工作目录 | `mkdirat`, `chdir`, `getcwd` | `exit`, `write` | 目录创建、当前工作目录 | 两行：chdir ret 为 0，路径含 test_chdir；3项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 3/3 |
+| 3 `clone` | `clone.c:13` | 用自给栈创建子执行 child_func，父 wait 回收 | `clone`, `wait4`, `exit` | `exit`, `write` | 子上下文、调度、等待 | 至少三行，含子消息、pid 数字和 clone 成功；4项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 4/4 |
+| 4 `close` | `close.c:13` | 创建并写 test_close.txt，关闭返回 0 | `openat`, `write`, `close` | `exit`, `write` | 文件创建、FD 生命周期 | 至少一行，匹配 close 数字 success；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 5 `dup2` | `dup2.c:10` | 将 stdout 复制到 FD 100 并向其输出 | `dup3`, `write` | `exit`, `write` | FD 复制与共享输出 | 首行严格为两个空格加 from fd 100；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 6 `dup` | `dup.c:10` | 复制 stdout，要求新 FD 非负 | `dup` | `exit`, `write` | FD 分配 | 首行匹配 new fd is 数字，且新 FD 不为 1；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
 | 7 `execve` | `execve.c:11` | execve test_echo，argv 含文件名；成功由新程序输出并结束 | `execve` | `exit`, `write` | ELF 加载、argv、进程替换；test_echo 文件 | 两行 I am test_echo. 和 execve success.；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 8 `exit` | `exit.c:11` | fork 后子 exit(0)，父 wait 并检查返回子 PID | `clone`, `exit`, `wait4` | `exit`, `write` | 子退出、回收 | 首行 exit OK.；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 9 `fork` | `fork.c:13` | fork 后子输出并 exit(0)，父 wait 后输出状态 | `clone`, `exit`, `wait4` | `exit`, `write` | 地址空间复制、父子调度等待 | 至少两行，匹配父状态和子消息；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 10 `fstat` | `fstat.c:10` | 打开 ./text.txt，调用 fstat 并打印元数据 | `openat`, `fstat@rv/statx@la` | `exit`, `write` | 文件存在、stat ABI、元数据 | 返回 0，匹配 stat 输出且 nlink=1；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 11 `getcwd` | `getcwd.c:12` | 向 128 字节缓冲区读取当前目录，结果非空 | `getcwd` | `exit`, `write` | 当前工作目录、写回用户内存 | 匹配 getcwd: 路径 successfully!；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 12 `getdents` | `getdents.c:6` | 打开当前目录，读取 512 字节目录项并输出首项名称，然后关闭 | `openat`, `getdents64`, `close` | `exit`, `write` | 目录 FD、dirent64 布局 | 至少四行，FD>1、返回长度>1、成功消息、名称非空；5项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 13 `getpid` | `getpid.c:9` | 获取非负进程 ID 并打印 | `getpid` | `exit`, `write` | 进程标识 | 成功消息且 pid>0；3项；见对应评分文件 | RISC-V64 官方单项日志通过 |
-| 14 `getppid` | `getppid.c:12` | 获取父进程 ID，正值打印成功 | `getppid` | `exit`, `write` | 父子关系 | 含 getppid success. ppid :；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 15 `gettimeofday` | `gettimeofday.c:13` | get_time 两次取时间，中间忙循环，检查正值和间隔 | — | `exit`, `gettimeofday`, `write` | 时钟与 timeval | 成功消息、至少三行及正间隔；3项；见对应评分文件 | RISC-V64 官方单项日志通过 |
-| 16 `mkdir_` | `mkdir_.c:5` | 创建 test_mkdir，再以目录模式打开并关闭 | `mkdirat`, `openat`, `close` | `exit`, `write` | 目录创建及 O_DIRECTORY | 包含 mkdir ret: 和 mkdir success；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
+| 8 `exit` | `exit.c:11` | fork 后子 exit(0)，父 wait 并检查返回子 PID | `clone`, `exit`, `wait4` | `exit`, `write` | 子退出、回收 | 首行 exit OK.；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 9 `fork` | `fork.c:13` | fork 后子输出并 exit(0)，父 wait 后输出状态 | `clone`, `exit`, `wait4` | `exit`, `write` | 地址空间复制、父子调度等待 | 至少两行，匹配父状态和子消息；3项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 3/3 |
+| 10 `fstat` | `fstat.c:10` | 打开 ./text.txt，调用 fstat 并打印元数据 | `openat`, `fstat@rv/statx@la` | `exit`, `write` | 文件存在、stat ABI、元数据 | 返回 0，匹配 stat 输出且 nlink=1；3项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 3/3 |
+| 11 `getcwd` | `getcwd.c:12` | 向 128 字节缓冲区读取当前目录，结果非空 | `getcwd` | `exit`, `write` | 当前工作目录、写回用户内存 | 匹配 getcwd: 路径 successfully!；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 12 `getdents` | `getdents.c:6` | 打开当前目录，读取 512 字节目录项并输出首项名称，然后关闭 | `openat`, `getdents64`, `close` | `exit`, `write` | 目录 FD、dirent64 布局 | 至少四行，FD>1、返回长度>1、成功消息、名称非空；5项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 5/5 |
+| 13 `getpid` | `getpid.c:9` | 获取非负进程 ID 并打印 | `getpid` | `exit`, `write` | 进程标识 | 成功消息且 pid>0；3项；见对应评分文件 | 2026-12-03 RISC-V64 官方单项日志通过；2026-12-14 原始评分 3/3 |
+| 14 `getppid` | `getppid.c:12` | 获取父进程 ID，正值打印成功 | `getppid` | `exit`, `write` | 父子关系 | 含 getppid success. ppid :；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 15 `gettimeofday` | `gettimeofday.c:13` | get_time 两次取时间，中间忙循环，检查正值和间隔 | — | `exit`, `gettimeofday`, `write` | 时钟与 timeval | 成功消息、至少三行及正间隔；3项；见对应评分文件 | 2026-12-03 RISC-V64 官方单项日志通过；2026-12-14 原始评分 3/3 |
+| 16 `mkdir_` | `mkdir_.c:5` | 创建 test_mkdir，再以目录模式打开并关闭 | `mkdirat`, `openat`, `close` | `exit`, `write` | 目录创建及 O_DIRECTORY | 包含 mkdir ret: 和 mkdir success；3项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 3/3 |
 | 17 `mmap` | `mmap.c:13` | 创建并写文件、fstat 获取大小、共享文件映射并读取，最后解除映射关闭 | `openat`, `write`, `fstat@rv/statx@la`, `mmap`, `munmap`, `close` | `exit`, `write` | 文件映射、内存访问、FD 和 stat | 长度至少 27，内容与指定字符串一致；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
 | 18 `mount` | `mount.c:12` | 默认 /dev/vda2 挂载 vfat 到 ./mnt，成功后卸载；可用 argv 覆盖 | `mount`, `umount2` | `exit`, `write` | 设备节点、vfat、挂载表 | 设备消息、mount return 0、成功消息、umount return 0；5项；见对应评分文件 | 未找到本项官方测试通过证据 |
 | 19 `munmap` | `munmap.c:13` | 建立同 mmap 的文件映射后 munmap 并检查 0 | `openat`, `write`, `fstat@rv/statx@la`, `mmap`, `munmap`, `close` | `exit`, `write` | 映射和解除映射 | 长度至少 27、munmap return 0 和成功消息；4项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 20 `openat` | `openat.c:5` | 打开 ./mnt 目录，再相对该 FD 创建 test_openat.txt 并关闭 | `openat`, `close` | `exit`, `write` | 目录相对路径与 FD 分配 | 目录 FD>1，新 FD 大于目录 FD，成功消息；4项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 21 `open` | `open.c:5` | 打开 text.txt，read 至缓冲后写 stdout 并关闭 | `openat`, `read`, `write`, `close` | `exit`, `write` | 文件读取和输出 | 文件两行 Hi, this is a text file. / syscalls testing success!；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 22 `pipe` | `pipe.c:11` | pipe 后 fork，子写并关闭，父读到 EOF、输出并 wait | `pipe2`, `clone`, `close`, `read`, `write`, `wait4`, `exit` | `exit`, `write` | 管道共享、EOF、FD 引用、进程同步 | 前三行含 cpid 0、正 cpid 和管道成功文本；4项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 23 `read` | `read.c:5` | 打开 text.txt 并读出、写 stdout、关闭 | `openat`, `read`, `write`, `close` | `exit`, `write` | 文件与标准输出 | 文件两行文本完整；3项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 24 `sleep` | `sleep.c:11` | 两次 get_time 间 sleep(1)，要求 sleep 返回 0 和经过至少 1 | `nanosleep` | `exit`, `gettimeofday`, `write` | 计时器、睡眠和调度 | 首行 sleep success.；2项；源码时间单位为毫秒，>=1 不等于精确验证一秒；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 25 `times` | `times.c:15` | 读取 tms，返回非负并打印四项 | `times` | `exit`, `write` | CPU 时间统计、结构体 | 成功消息及四个字段均非负；6项；见对应评分文件 | 未找到本项官方测试通过证据 |
+| 20 `openat` | `openat.c:5` | 打开 ./mnt 目录，再相对该 FD 创建 test_openat.txt 并关闭 | `openat`, `close` | `exit`, `write` | 目录相对路径与 FD 分配 | 目录 FD>1，新 FD 大于目录 FD，成功消息；4项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 4/4 |
+| 21 `open` | `open.c:5` | 打开 text.txt，read 至缓冲后写 stdout 并关闭 | `openat`, `read`, `write`, `close` | `exit`, `write` | 文件读取和输出 | 文件两行 Hi, this is a text file. / syscalls testing success!；3项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 3/3 |
+| 22 `pipe` | `pipe.c:11` | pipe 后 fork，子写并关闭，父读到 EOF、输出并 wait | `pipe2`, `clone`, `close`, `read`, `write`, `wait4`, `exit` | `exit`, `write` | 管道共享、EOF、FD 引用、进程同步 | 前三行含 cpid 0、正 cpid 和管道成功文本；4项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 4/4 |
+| 23 `read` | `read.c:5` | 打开 text.txt 并读出、写 stdout、关闭 | `openat`, `read`, `write`, `close` | `exit`, `write` | 文件与标准输出 | 文件两行文本完整；3项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 3/3 |
+| 24 `sleep` | `sleep.c:11` | 两次 get_time 间 sleep(1)，要求 sleep 返回 0 和经过至少 1 | `nanosleep` | `exit`, `gettimeofday`, `write` | 计时器、睡眠和调度 | 首行 sleep success.；2项；源码时间单位为毫秒，>=1 不等于精确验证一秒；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 25 `times` | `times.c:15` | 读取 tms，返回非负并打印四项 | `times` | `exit`, `write` | CPU 时间统计、结构体 | 成功消息及四个字段均非负；6项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 6/6 |
 | 26 `umount` | `umount.c:12` | 先挂载 /dev/vda2 的 vfat 至 ./mnt，再卸载 | `mount`, `umount2` | `exit`, `write` | 挂载设备、文件系统和卸载 | 设备消息、mount return 0、umount success、return 0；5项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 27 `uname` | `uname.c:17` | 填充 utsname 并打印六字段，返回非负 | `uname` | `exit`, `write` | 系统信息结构体 | 包含 Uname:；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 28 `unlink` | `unlink.c:14` | 创建并关闭 test_unlink，unlink 后再次打开应失败 | `openat`, `close`, `unlinkat` | `exit`, `write` | 路径、创建、删除语义 | 首行为两个空格加 unlink success!；2项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 29 `wait` | `wait.c:5` | fork 子输出并 exit(0)，父 wait 获得子 PID 和状态 | `clone`, `exit`, `wait4` | `exit`, `write` | 子回收和状态 | 按序 child / wait success / wstatus: 0；4项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 30 `waitpid` | `waitpid.c:6` | fork 子 yield、输出并 exit(3)，父 waitpid 特定 PID | `clone`, `sched_yield`, `exit`, `wait4` | `exit`, `write` | 等待指定 PID、退出状态编码 | 按序 child / waitpid successfully / wstatus: 3；4项；见对应评分文件 | 未找到本项官方测试通过证据 |
-| 31 `write` | `write.c:6` | 向 stdout 写指定字符串，返回值须等于长度 | `write` | `exit`, `write` | 标准输出 | 首行 Hello operating system contest.；2项；见对应评分文件 | RISC-V64 官方单项日志通过 |
-| 32 `yield` | `yield.c:8` | fork 三个子进程，各 yield 并输出五次，父 wait 三次 | `clone`, `sched_yield`, `getpid`, `exit`, `wait4` | `exit`, `write` | 并发调度、PID、等待 | 恰好 15 行，合并字符中 0、1、2 各至少出现三次；4项；并不严格验证交替；见对应评分文件 | 未找到本项官方测试通过证据 |
+| 27 `uname` | `uname.c:17` | 填充 utsname 并打印六字段，返回非负 | `uname` | `exit`, `write` | 系统信息结构体 | 包含 Uname:；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 28 `unlink` | `unlink.c:14` | 创建并关闭 test_unlink，unlink 后再次打开应失败 | `openat`, `close`, `unlinkat` | `exit`, `write` | 路径、创建、删除语义 | 首行为两个空格加 unlink success!；2项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 2/2 |
+| 29 `wait` | `wait.c:5` | fork 子输出并 exit(0)，父 wait 获得子 PID 和状态 | `clone`, `exit`, `wait4` | `exit`, `write` | 子回收和状态 | 按序 child / wait success / wstatus: 0；4项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 4/4 |
+| 30 `waitpid` | `waitpid.c:6` | fork 子 yield、输出并 exit(3)，父 waitpid 特定 PID | `clone`, `sched_yield`, `exit`, `wait4` | `exit`, `write` | 等待指定 PID、退出状态编码 | 按序 child / waitpid successfully / wstatus: 3；4项；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 4/4 |
+| 31 `write` | `write.c:6` | 向 stdout 写指定字符串，返回值须等于长度 | `write` | `exit`, `write` | 标准输出 | 首行 Hello operating system contest.；2项；见对应评分文件 | 2026-12-03 RISC-V64 官方单项日志通过；2026-12-14 原始评分 2/2 |
+| 32 `yield` | `yield.c:8` | fork 三个子进程，各 yield 并输出五次，父 wait 三次 | `clone`, `sched_yield`, `getpid`, `exit`, `wait4` | `exit`, `write` | 并发调度、PID、等待 | 恰好 15 行，合并字符中 0、1、2 各至少出现三次；4项；并不严格验证交替；见对应评分文件 | 2026-12-03 审查时未找到通过证据；2026-12-14 原始评分 4/4 |
 
 ## 系统调用需求汇总
 
@@ -121,7 +129,7 @@ LoongArch64 的 syscall 号码按本地 `lib/arch/loongarch64/syscall_ids.h.in` 
 
 ## 已有证据与待确认问题
 
-- `build/starry-brk-impl/final/official/judge.log` 与 `serial-plain.log`：write 2/2、getpid 3/3、gettimeofday 3/3、brk 3/3。仅这四项有本轮可核实的官方单测通过记录；其余不能由源码推断通过。日志属于被忽略的本地产物。
+- `build/starry-brk-impl/final/official/judge.log` 与 `serial-plain.log`：write 2/2、getpid 3/3、gettimeofday 3/3、brk 3/3。2026-12-03 静态审查时仅这四项有当轮可核实的官方单测通过记录；其余当时不能由源码推断通过，后续实际结果见上表的 2026-12-14 补充。日志属于被忽略的本地产物。
 - CMake 的 LoongArch 编译配置、`statx` 分支、clone 参数次序、两架构实际运行范围以及 musl/glibc 镜像构建需干净环境验证。源码与评分器并非严格锁定的单一版本，且协作评分器的 dup2 和行尾处理问题需先核对平台版本。
 - 静态无法完整确定 shell/BusyBox、动态装载、运行环境和错误分支隐含的 syscall；`printf`、启动及失败路径已单列，但程序装载和调度并不是 syscall 数量统计。需验证官方镜像的目录、权限、设备 `/dev/vda2`、`mnt`、测试残留和超时规则。
 - `clone.c` 传 `stack` 加 `1024` 字节而定义的是 1024 个 `size_t`；当前源码自身如此，不应擅自推断为 1024 项栈容量。`execve` 需要 `test_echo` 文件与非空 argv；`open`、`read`、`fstat` 依赖 text.txt；评分器对错误和部分输出可能产生部分得分。

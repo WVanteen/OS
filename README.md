@@ -13,9 +13,11 @@
 - `references/`：本地测试与参考仓库，已忽略。
 - `src/qemu-10.0.2-la-patchJuly142025/`：本地 QEMU 源码，已忽略。
 
+文档导航与最新状态见 [docs/README.md](docs/README.md)。
+
 ## 已验证成果
 
-RISC-V64 上已运行官方 basic 测例。以下为各测例的官方判分，依据本地 `build/starry-brk-impl/final/official/judge.log` 与对应 QEMU 日志；不代表整个 basic 测试集均已通过。
+2026-12-14，RISC-V64 本地 FAT32 验证了 27/32 个 basic 程序，对应 82/102 个声明判定项，已执行的 82/82 项全部通过。结果来自七次内核构建和运行，并非单个内核一次执行 27 项；第四批六项由已有实现通过，本轮未修改内核功能。该覆盖情况不是项目完成度或比赛成绩，完整记录见 [测试汇总](docs/TEST_REPORT.md)和 [阶段证据](docs/testing/evidence/2026-12-14-task-04a.md)。RISC-V64 当前有 33 项系统调用接入分发，不代表 Linux 语义完整。以下四项为早期验证结果。
 
 | 测例 | 官方判分 |
 | --- | --- |
