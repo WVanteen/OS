@@ -89,7 +89,7 @@ fn handle_page_fault(vaddr: VirtAddr, access_flags: MappingFlags, is_user: bool)
             .lock()
             .handle_page_fault(vaddr, access_flags)
         {
-            warn!(
+            axlog::ax_println!(
                 "{}: segmentation fault at {:#x}, exit!",
                 axtask::current().id_name(),
                 vaddr
