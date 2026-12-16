@@ -74,9 +74,15 @@ impl<const PAGE_SIZE: usize> PageAllocator for BitmapPageAllocator<PAGE_SIZE> {
     }
 
     fn dealloc_pages(&mut self, pos: usize, num_pages: usize) {
-        // TODO: not decrease `used_pages` if deallocation failed
+        assert!(pos >= self.base && pos % PAGE_SIZE == 0);
+        assert!(num_pages > 0 && num_pages <= self.used_pages);
+        let start = (pos - self.base) / PAGE_SIZE;
+        assert!(start <= self.total_pages - num_pages);
+        let end = start + num_pages;
+        // Reject even a partially free range before changing any bits or counters.
+        assert!(self.inner.next(start).map_or(true, |free| free >= end));
+        self.inner.insert(start..end);
         self.used_pages -= num_pages;
-        self.inner.dealloc((pos - self.base) / PAGE_SIZE)
     }
 
     fn total_pages(&self) -> usize {
