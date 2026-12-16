@@ -330,6 +330,8 @@ impl TaskInner {
 
     pub(crate) fn notify_exit(&self, exit_code: i32, rq: &mut AxRunQueue) {
         self.exit_code.store(exit_code, Ordering::Release);
+        // Publish the exit code before waiters can observe Exited.
+        self.set_state(TaskState::Exited);
         self.wait_for_exit.notify_all_locked(false, rq);
     }
 

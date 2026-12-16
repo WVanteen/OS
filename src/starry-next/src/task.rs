@@ -11,7 +11,7 @@ use core::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use crate::ctypes::{CloneFlags, TimeStat, WaitStatus};
+use crate::ctypes::{TimeStat, WaitStatus};
 use axhal::{
     arch::{TrapFrame, UspaceContext},
     time::{monotonic_time_nanos, NANOS_PER_MICROS, NANOS_PER_SEC},
@@ -61,14 +61,12 @@ impl TaskExt {
 
     pub fn clone_task(
         &self,
-        flags: usize,
+        _flags: usize,
         stack: Option<usize>,
         _ptid: usize,
         _tls: usize,
         _ctid: usize,
     ) -> AxResult<u64> {
-        let _clone_flags = CloneFlags::from_bits((flags & !0x3f) as u32).unwrap();
-
         let mut new_task = TaskInner::new(
             || {
                 let curr = axtask::current();
@@ -110,6 +108,7 @@ impl TaskExt {
             new_uctx,
             Arc::new(Mutex::new(new_aspace)),
         );
+        new_task_ext.set_parent(current_task.task_ext().proc_id as u64);
         new_task_ext.ns_init_new();
         new_task.init_task_ext(new_task_ext);
         let new_task_ref = axtask::spawn_task(new_task);
@@ -236,67 +235,30 @@ pub fn read_trapframe_from_kstack(kstack_top: usize) -> TrapFrame {
     unsafe { *trap_frame_ptr }
 }
 
-pub fn wait_pid(pid: i32, exit_code_ptr: *mut i32) -> Result<u64, WaitStatus> {
+pub fn wait_pid(pid: i32, exit_code_ptr: *mut i32, nohang: bool) -> Result<u64, WaitStatus> {
     let curr_task = current();
-    let mut exit_task_id: usize = 0;
-    let mut answer_id: u64 = 0;
-    let mut answer_status = WaitStatus::NotExist;
-
-    for (index, child) in curr_task.task_ext().children.lock().iter().enumerate() {
-        if pid <= 0 {
-            if pid == 0 {
-                axlog::warn!("Don't support for process group.");
-            }
-
-            answer_status = WaitStatus::Running;
+    let mut children = curr_task.task_ext().children.lock();
+    let mut matching = None;
+    for (index, child) in children.iter().enumerate() {
+        if pid == -1 || child.id().as_u64() == pid as u64 {
+            matching = Some(index);
             if child.state() == axtask::TaskState::Exited {
-                let exit_code = child.exit_code();
-                answer_status = WaitStatus::Exited;
-                info!(
-                    "wait pid _{}_ with code _{}_",
-                    child.id().as_u64(),
-                    exit_code
-                );
-                exit_task_id = index;
+                let child = children.remove(index);
                 if !exit_code_ptr.is_null() {
-                    unsafe {
-                        *exit_code_ptr = exit_code << 8;
-                    }
+                    unsafe { *exit_code_ptr = child.exit_code() << 8; }
                 }
-                answer_id = child.id().as_u64();
-                break;
+                return Ok(child.id().as_u64());
             }
-        } else if child.id().as_u64() == pid as u64 {
-            if let Some(exit_code) = child.join() {
-                answer_status = WaitStatus::Exited;
-                info!(
-                    "wait pid _{}_ with code _{:?}_",
-                    child.id().as_u64(),
-                    exit_code
-                );
-                exit_task_id = index;
-                if !exit_code_ptr.is_null() {
-                    unsafe {
-                        *exit_code_ptr = exit_code << 8;
-                    }
-                }
-                answer_id = child.id().as_u64();
-            } else {
-                answer_status = WaitStatus::Running;
-            }
-            break;
         }
     }
-
-    if answer_status == WaitStatus::Running {
-        axtask::yield_now();
+    let index = matching.ok_or(WaitStatus::NotExist)?;
+    // Do not hold the children lock while sleeping or returning WNOHANG.
+    let child = if pid > 0 && !nohang { Some(children[index].clone()) } else { None };
+    drop(children);
+    if let Some(child) = child {
+        child.join();
     }
-
-    if answer_status == WaitStatus::Exited {
-        curr_task.task_ext().children.lock().remove(exit_task_id);
-        return Ok(answer_id);
-    }
-    Err(answer_status)
+    Err(WaitStatus::Running)
 }
 
 pub fn exec(program_name: &str) -> AxResult<()> {

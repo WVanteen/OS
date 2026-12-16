@@ -53,6 +53,8 @@ bitflags! {
         const WIMTRACED = 1 << 1;
         /// 报告还未结束的用户进程的状态
         const WCONTINUED = 1 << 3;
+        /// Do not wait for children of other threads (not yet supported).
+        const WNOTHREAD = 1 << 29;
         /// Wait for any child
         const WALL = 1 << 30;
         /// Wait for cloned process

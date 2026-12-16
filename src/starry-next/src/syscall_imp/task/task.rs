@@ -1,9 +1,9 @@
 use core::ffi::c_char;
 
-use axstd::thread::yield_now;
+use axtask::yield_now;
 use axtask::{current, TaskExtRef};
 
-use crate::{ctypes::{WaitFlags, WaitStatus}, syscall_body, task::wait_pid};
+use crate::{ctypes::{CloneFlags, WaitFlags, WaitStatus}, syscall_body, task::wait_pid};
 
 pub(crate) fn sys_clone(
     flags: usize, 
@@ -13,6 +13,35 @@ pub(crate) fn sys_clone(
     arg4: usize
 ) -> isize {
     syscall_body!(sys_clone, {
+        // The legacy clone ABI reserves the low byte for the exit signal.
+        // Only fork-like SIGCHLD children are currently supported.
+        let signal = flags & 0xff;
+        if flags >> 32 != 0 || signal > 64 {
+            return Err(axerrno::LinuxError::EINVAL);
+        }
+        let bits = flags & !0xff;
+        let sighand = CloneFlags::CLONE_SIGHAND.bits() as usize;
+        let vm = CloneFlags::CLONE_VM.bits() as usize;
+        let thread = CloneFlags::CLONE_THREAD.bits() as usize;
+        let fs = CloneFlags::CLONE_FS.bits() as usize;
+        let newns = CloneFlags::CLONE_NEWNS.bits() as usize;
+        let newpid = CloneFlags::CLONE_NEWPID.bits() as usize;
+        let parent = CloneFlags::CLONE_PARENT.bits() as usize;
+        let sysvsem = CloneFlags::CLONE_SYSVSEM.bits() as usize;
+        let newipc = 0x0800_0000usize;
+        let newuser = 0x1000_0000usize;
+        if (bits & thread != 0 && bits & sighand == 0)
+            || (bits & sighand != 0 && bits & vm == 0)
+            || (bits & fs != 0 && bits & (newns | newuser) != 0)
+            || (bits & sysvsem != 0 && bits & newipc != 0)
+            || (bits & newpid != 0 && bits & (thread | parent) != 0)
+            || (bits & newuser != 0 && bits & thread != 0)
+        {
+            return Err(axerrno::LinuxError::EINVAL);
+        }
+        if signal != 17 || bits != 0 {
+            return Err(axerrno::LinuxError::EOPNOTSUPP);
+        }
         let tls = arg3;
         let ctid = arg4;
     
@@ -34,10 +63,13 @@ pub(crate) fn sys_clone(
 }
 
 pub(crate) fn sys_wait4(pid: i32, exit_code_ptr: *mut i32, option: u32) -> isize {
-    let option_flag = WaitFlags::from_bits(option as u32).unwrap();
     syscall_body!(sys_wait4, {
+        let option_flag = WaitFlags::from_bits(option).ok_or(axerrno::LinuxError::EINVAL)?;
+        if option_flag.bits() & !WaitFlags::WNOHANG.bits() != 0 || pid == 0 || pid < -1 {
+            return Err(axerrno::LinuxError::EOPNOTSUPP);
+        }
         loop {
-            let answer = wait_pid(pid, exit_code_ptr);
+            let answer = wait_pid(pid, exit_code_ptr, option_flag.contains(WaitFlags::WNOHANG));
             match answer {
                 Ok(pid) => {
                     return Ok(pid as isize);
