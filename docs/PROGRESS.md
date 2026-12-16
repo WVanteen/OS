@@ -1,5 +1,13 @@
 # 项目进度
 
+> 2026-12-15 TASK-04D-3：定位 brk 失败回滚后空页表帧造成连续页碎片、任务扩展析构风险及独立多页释放缺陷；本轮仅诊断，未修改主内核。见 [诊断记录](testing/MEMORY_ALLOCATION_DIAGNOSIS.md)。
+
+> 2026-12-15 TASK-04D-2B：非法 wait4/clone 参数及存活子进程保护专项通过；clone 4/4、fork 3/3 和三项进程专项回归通过。未修改内核，完整 27 项未重跑。见 [测试记录](testing/PROCESS_ARGUMENTS.md)。
+
+> 2026-12-15 TASK-04D-2A：修复等待路径的调度让出回归；clone 4/4、fork 3/3 和三项进程边界测试通过。完整 27 项回归未运行，brk 联合运行的分配问题仍待处理。详见 [测试记录](testing/WAIT_YIELD_REGRESSION.md)。
+
+> 2026-12-14 TASK-04C 进程边界专项：重复等待有限测试通过；父 PID、指定 PID WNOHANG、非法 wait4 参数与 clone flags 暴露缺陷。未修改内核；详见 [专项报告](testing/PROCESS_BOUNDARY.md)。不改变 TASK-04A 官方 basic 历史结果。
+
 > 当前结果（2026-12-14）：RISC-V64 本地 FAT32 已验证 27/32 程序，82/102 声明判定项通过；已执行 82/82，来自七次构建和运行，不代表比赛分数或项目完成度。六项进程测例由既有实现通过，未新增内核功能。见 [阶段证据](testing/evidence/2026-12-14-task-04a.md)。
 
 > 历史结果（2026-12-03）：第三批 dup、dup2、pipe 通过，21 项原始串口直接判分 61/61；见 [第三批记录](testing/BASIC_THIRD_BATCH.md)。下方保留此前阶段记录。

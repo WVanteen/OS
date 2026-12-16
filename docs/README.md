@@ -25,3 +25,11 @@
 第三批设计参考见 [Linux FD 与管道](research/LINUX_FD_PIPE.md)，测试和修改见 [第三批记录](testing/BASIC_THIRD_BATCH.md) 与 [精简证据](testing/evidence/2026-12-03-basic-third.md)。
 
 2026-12-14 当前工作树的七次构建、27 项结果及文件摘要见 [TASK-04A 阶段测试证据](testing/evidence/2026-12-14-task-04a.md)。
+
+进程管理边界专项结果及源码定位见 [TASK-04C 测试报告](testing/PROCESS_BOUNDARY.md)。
+
+等待调度回归修复及两种日志模式下的测试结果见 [TASK-04D-2A 记录](testing/WAIT_YIELD_REGRESSION.md)。
+
+非法进程管理参数及子进程保护测试见 [TASK-04D-2B 记录](testing/PROCESS_ARGUMENTS.md)。
+
+内存碎片、页表及任务扩展生命周期的隔离分析见 [TASK-04D-3 诊断记录](testing/MEMORY_ALLOCATION_DIAGNOSIS.md)。

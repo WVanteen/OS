@@ -1,5 +1,11 @@
 # TASK-01：Starry-next 系统调用静态审查
 
+> 2026-12-15 TASK-04D-2B：非法 wait4/clone 参数、存活子进程保护及非法 clone 后无可等待子进程的专项通过；完整 Linux 语义仍未覆盖。见 [测试记录](../testing/PROCESS_ARGUMENTS.md)。
+
+> 2026-12-15 TASK-04D-2A：修复 TASK-04D 等待路径的调度让出回归；clone、fork 及三项进程边界专项通过，完整 27 项未重跑。见 [测试记录](../testing/WAIT_YIELD_REGRESSION.md)。
+
+> 2026-12-14 TASK-04C 实测：子进程 getppid 错误、指定 PID WNOHANG 超时、无效 wait options panic、非法 clone 组合创建子任务及内核未识别 clone 位 panic；16 次重复等待通过。见 [专项报告](../testing/PROCESS_BOUNDARY.md)，下方历史矩阵保留原貌。
+
 > 当前验证补充（2026-12-14，TASK-04A）：当前 RISC-V64 分发仍为 33 项（另有仅 x86_64 的 arch_prctl）；第四批 clone、fork、exit、wait、waitpid、yield 官方程序在已有实现上单独运行通过 21/21，连同历史 21 项为七次构建累计 82/82。证据与源码绑定见 [测试摘要](../testing/evidence/2026-12-14-task-04a.md)。不表示相应调用完整符合 Linux 语义；下文矩阵保留 2026-12-03 审查时的状态。
 
 > 覆盖及实现更新（2026-12-03，FIX-005 / TEST-006）：dup3、pipe2 参数校验、FD 替换与管道基础语义已局部修复；21 项原始串口 61/61，限制见 [第三批记录](../testing/BASIC_THIRD_BATCH.md)。下文保留历史审查。

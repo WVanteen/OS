@@ -1,5 +1,13 @@
 # 测试结果汇总
 
+> 2026-12-15 TASK-04D-3：隔离诊断复现 brk/fork 联合 panic，确认空页表帧切分连续空闲区；另有多页释放独立实验。见 [诊断记录](testing/MEMORY_ALLOCATION_DIAGNOSIS.md)。
+
+> 2026-12-15 TASK-04D-2B：非法 wait4/clone、存活子进程及无意外子进程专项通过；指定五项回归通过。见 [记录](testing/PROCESS_ARGUMENTS.md)。
+
+> 2026-12-15 TASK-04D-2A：clone 4/4、fork 3/3 及父子 PID、指定 PID WNOHANG、重复等待专项通过；每项任务退出码来自独立 info 运行。完整 27 项本轮未重跑。详见 [记录](testing/WAIT_YIELD_REGRESSION.md)。
+
+> 2026-12-14 TASK-04C：进程边界专项发现父 PID、指定 PID WNOHANG、非法 wait4 参数和 clone flags 问题；重复等待 16 次通过。详见 [专项报告](testing/PROCESS_BOUNDARY.md)。本轮未重跑 basic。
+
 > 当前结果（2026-12-14）：27/32 程序、82/102 声明项有通过证据，已执行 82/82；七次构建，非单次 27 项。详见 [TASK-04A 精简证据](testing/evidence/2026-12-14-task-04a.md)。
 
 > 历史结果（2026-12-03）：第三批 dup、dup2、pipe 原始串口分别 2/2、2/2、4/4；21 项合计 61/61。详见 [第三批记录](testing/BASIC_THIRD_BATCH.md)，下文保留历史结果。

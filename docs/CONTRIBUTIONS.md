@@ -16,3 +16,5 @@ getppid、uname、getcwd、times、sleep 是现有实现，本轮第一批验证
 - FIX-004 / TEST-005（未提交）：复用现有构建日志等级并让 panic、用户缺页诊断不依赖普通日志；RISC-V64 本地原始串口直接评分通过，详见 [日志兼容记录](testing/LOG_OUTPUT_COMPAT.md)。其他普通错误日志在评测模式仍关闭。
 
 - FIX-005 / TEST-006（未提交）：原子替换与稀疏 FD 表复制、dup3/pipe2 参数检查、管道短读及端点基础语义和三项差分测试；非完整 Linux 语义。见 [第三批](testing/BASIC_THIRD_BATCH.md)。
+
+- FIX-006 / TASK-04D-2A（未提交）：修复 TASK-04D 等待路径引入的调度让出回归；[验证范围](testing/WAIT_YIELD_REGRESSION.md)限于两个官方单项及三项专项，完整 27 项未重新运行。
